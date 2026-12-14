@@ -65,4 +65,11 @@ th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
 th{background:var(--surface)}
 tr.me td{font-weight:600}
 #b-end{width:100%;margin-top:8px}
-@media (prefers-reduced-motion:no-preference){.btn,.num{transition:transform 120ms ease-out}}
+.head-btns{display:flex;gap:8px}
+button{-webkit-tap-highlight-color:transparent}
+.board-wrap{position:relative;margin:8px 0}
+.board-wrap #board{margin:0}
+#count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:700 96px/1 Barlow,"Arial Narrow",system-ui,sans-serif;color:var(--gold-text)}
+.confetti{position:fixed;top:-12px;width:8px;height:8px;background:var(--gold);pointer-events:none;z-index:9}
+.plist .bar i{width:100%;transform-origin:left}
+@media (prefers-reduced-motion:no-preference){.btn,.num{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),opacity 150ms ease}.cell{transition:background-color 120ms ease,color 120ms ease}}

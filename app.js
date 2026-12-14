@@ -12,6 +12,8 @@ store(sessionStorage, 'sp-id', myId);
 let peer = null, isHost = false, hostConn = null, view = null, offset = 0, lastMsg = 0, leaving = false;
 let room = null; // csak a gazdánál
 let sel = -1, noteMode = false, notes = [], notesKey = '', bad = null;
+let seen = null, lastCount = 0; // az előző állapot, a változások animálásához
+const shownPct = {};
 
 /* ---------- Gazda: hiteles állapot ---------- */
 function newPlayer(id, name) {
@@ -225,6 +227,10 @@ function receive(d) {
     if (!d.ok) {
       bad = { cell: d.cell, val: d.val };
       clearTimeout(badTimer); badTimer = setTimeout(() => { bad = null; renderBoard(); }, 900);
+      renderBoard(); FX.play('bad');
+      FX.anim(cells[d.cell], [0, -5, 5, -4, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260, easing: 'ease-in-out' });
+      FX.anim($('errors'), [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }]);
+      return;
     } else {
       // A helyes szám törli a jegyzetjelöléseket a sorban, oszlopban és blokkban.
       notes.forEach((n, i) => { if (i === d.cell) n.clear(); else if (peers(d.cell, i)) n.delete(d.val); });
@@ -236,7 +242,30 @@ function receive(d) {
   offset = d.now - Date.now();
   const key = d.code + ':' + d.round;
   if (key !== notesKey) { notesKey = key; loadNotes(); sel = -1; bad = null; noteMode = false; }
-  view = d; render();
+  view = d; render(); effects(d);
+}
+const UNITS = Array.from({ length: 9 }, (_, n) => [
+  Array.from({ length: 9 }, (_, k) => n * 9 + k),
+  Array.from({ length: 9 }, (_, k) => k * 9 + n),
+  Array.from({ length: 9 }, (_, k) => Math.floor(n / 3) * 27 + (n % 3) * 3 + Math.floor(k / 3) * 9 + k % 3)
+]).flat();
+// Az új és az előző pillanatkép különbségéből dönti el, mit kell megmutatni és lejátszani.
+function effects(d) {
+  const prev = seen;
+  seen = { key: d.code + ':' + d.round, phase: d.phase, status: d.you.status, board: d.you.board ? d.you.board.slice() : null, players: d.players.length };
+  if (!prev) return;
+  if (d.phase === 'lobby') { if (d.players.length > prev.players) FX.play('join'); return; }
+  if (d.phase === 'res') { if (prev.phase === 'play') FX.play(d.results && d.results[0] && d.results[0].id === d.you.id && d.results[0].pts ? 'win' : 'end'); return; }
+  if (prev.key !== seen.key || !prev.board || !seen.board) return;
+  const fresh = seen.board.map((v, i) => v && !prev.board[i] ? i : -1).filter(i => i >= 0);
+  if (fresh.length) {
+    fresh.forEach(i => FX.anim(cells[i], [{ transform: 'scale(0.6)', opacity: 0.2 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)' }], { duration: 260 }));
+    const done = UNITS.filter(u => u.some(i => fresh.includes(i)) && u.every(i => seen.board[i]));
+    done.forEach(u => u.forEach((i, k) => FX.anim(cells[i], [{ filter: 'none' }, { filter: 'brightness(1.1) sepia(1) saturate(4)', transform: 'scale(0.92)' }, { filter: 'none' }], { duration: 360, delay: 120 + k * 35, fill: 'none' })));
+    FX.play('ok'); if (done.length) FX.play('unit');
+  }
+  if (prev.status === 'play' && seen.status === 'done') { FX.play('win'); FX.confetti(); }
+  if (prev.status === 'play' && seen.status === 'out') FX.play('out');
 }
 function loadNotes() {
   let saved = null;
@@ -263,7 +292,7 @@ for (let d = 1; d <= 9; d++) {
 const canPlay = () => view && view.phase === 'play' && view.you.status === 'play' && Date.now() + offset >= view.startAt;
 function enter(d) {
   if (!canPlay() || sel < 0 || view.you.board[sel]) return;
-  if (noteMode) { notes[sel].has(d) ? notes[sel].delete(d) : notes[sel].add(d); saveNotes(); renderBoard(); }
+  if (noteMode) { notes[sel].has(d) ? notes[sel].delete(d) : notes[sel].add(d); saveNotes(); renderBoard(); FX.play('note'); }
   else send({ t: 'move', cell: sel, val: d });
 }
 function erase() { if (canPlay() && sel >= 0) { notes[sel].clear(); saveNotes(); renderBoard(); } }
@@ -308,7 +337,17 @@ function renderClock() {
   if (!view || view.phase !== 'play') return;
   const now = Date.now() + offset, you = view.you, b = $('banner');
   let text = '';
-  if (now < view.startAt) text = `Indul ${Math.ceil((view.startAt - now) / 1000)}…`;
+  const count = now < view.startAt ? Math.ceil((view.startAt - now) / 1000) : 0;
+  if (count !== lastCount) {
+    const c = $('count');
+    if (count) { c.textContent = count; FX.play('count'); FX.anim(c, [{ transform: 'scale(1.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]); }
+    else {
+      c.textContent = '';
+      if (lastCount === 1) { FX.play('go'); cells.forEach((el, i) => FX.anim(el, [{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }], { delay: (i % 9 + Math.floor(i / 9)) * 25 })); }
+    }
+    lastCount = count;
+  }
+  if (count) text = 'Készülj!';
   else if (you.status === 'done') text = `Kész vagy! Idő: ${clock(you.time)}, büntetéssel ${clock(you.time + (you.errors * ERR_S + you.tips * TIP_S) * 1000)}. Várjuk a többieket.`;
   else if (you.status === 'out') text = 'Kiestél: 3 hiba. Várjuk a kör végét.';
   else if (you.status === 'wait') text = 'A kör már fut, a következőtől játszol.';
@@ -344,7 +383,11 @@ let lastScreen = '';
 function render() {
   const screen = { lobby: 'lobby', play: 'game', res: 'results' }[view.phase];
   for (const id of ['home', 'lobby', 'game', 'results']) $(id).hidden = id !== screen;
-  if (screen !== lastScreen) { lastScreen = screen; window.scrollTo(0, 0); }
+  const entered = screen !== lastScreen;
+  if (entered) {
+    lastScreen = screen; window.scrollTo(0, 0);
+    FX.anim($(screen), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }]);
+  }
   if (view.phase === 'lobby') {
     $('room-code').textContent = view.code;
     const ul = $('lobby-list'); ul.textContent = '';
@@ -360,7 +403,10 @@ function render() {
       const pct = view.total ? Math.round(100 * p.filled / view.total) : 0;
       const state = { done: 'kész', out: 'kiesett', wait: 'következő körtől' }[p.status] || `${pct}%`;
       const li = el('li'), bar = el('div', undefined, 'bar'), i = el('i');
-      i.style.width = pct + '%'; bar.appendChild(i);
+      const from = (shownPct[p.id] || 0) / 100;
+      i.style.transform = `scaleX(${pct / 100})`; bar.appendChild(i);
+      if (pct !== shownPct[p.id]) FX.anim(i, [{ transform: `scaleX(${from})` }, { transform: `scaleX(${pct / 100})` }], { duration: 300 });
+      shownPct[p.id] = pct;
       li.append(el('span', label(p)), el('span', `${state} · ${p.errors} hiba${p.online ? '' : ' · nincs kapcsolat'}`, 'muted'), bar);
       ul.appendChild(li);
     });
@@ -375,6 +421,7 @@ function render() {
       view.players.slice().sort((a, b) => b.score - a.score || b.wins - a.wins)
         .map((p, i) => ({ me: p.id === view.you.id, cells: [i + 1, p.name, p.wins, p.score] })));
     hostControls($('res-host')); $('res-wait').hidden = isHost;
+    if (entered) $('t-round').querySelectorAll('tr').forEach((tr, i) => FX.anim(tr, [{ opacity: 0, transform: 'translateX(-12px)' }, { opacity: 1, transform: 'none' }], { delay: i * 70 }));
   }
 }
 
@@ -414,6 +461,9 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'n' || e.key === 'N') toggleNote();
   else if (e.key === 'Backspace' || e.key === 'Delete') erase();
 });
+const soundLabel = () => { $('b-sound').textContent = FX.on ? 'Hang: be' : 'Hang: ki'; $('b-sound').setAttribute('aria-label', FX.on ? 'Hangok kikapcsolása' : 'Hangok bekapcsolása'); };
+$('b-sound').onclick = () => { FX.toggle(); soundLabel(); };
+soundLabel();
 $('b-theme').onclick = () => {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
