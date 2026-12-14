@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Sudoku párbaj</title>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header>
+  <span class="brand"><span class="mono">CsD</span> Sudoku párbaj</span>
+  <button id="b-theme" class="btn small" aria-label="Világos vagy sötét mód váltása">Mód</button>
+</header>
+<main>
+  <section id="home">
+    <h1>Ugyanaz a feladvány. Ki fejti meg előbb?</h1>
+    <p class="muted">2–8 játékos, mindenki a saját eszközén. Fiók nem kell.</p>
+    <div class="box">
+      <label for="name">A neved</label>
+      <input id="name" maxlength="16" autocomplete="nickname">
+      <button id="b-host" class="btn gold">Új szoba nyitása</button>
+    </div>
+    <div class="box">
+      <label for="code">Szobakód</label>
+      <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <button id="b-join" class="btn">Csatlakozás</button>
+    </div>
+    <details class="box">
+      <summary>Szabályok</summary>
+      <ul>
+        <li>Rossz szám nem kerül a táblára, és +30 másodperc büntetés. A 3. hibánál kiesel.</li>
+        <li>Tipp: a kijelölt mező felfedése +60 másodpercért, körönként legfeljebb 3.</li>
+        <li>A befejezők sorrendje: idő + büntetés. Utánuk a többiek, a helyes mezők száma szerint.</li>
+        <li>Pont a befejezőknek: 10, 7, 5, 4, 3, 2, 1, 1. A többiek 0 pontot kapnak.</li>
+        <li>Egy kör legfeljebb 20 perc.</li>
+      </ul>
+    </details>
+    <p id="home-msg" class="msg" role="status"></p>
+  </section>
+
+  <section id="lobby" hidden>
+    <h2>Szoba: <span id="room-code" class="code"></span></h2>
+    <button id="b-copy" class="btn">Meghívólink másolása</button>
+    <h3>Játékosok</h3>
+    <ul id="lobby-list" class="plist"></ul>
+    <div id="lobby-host" class="hostbox"></div>
+    <p id="lobby-wait" class="muted">A szoba gazdája indítja a kört.</p>
+  </section>
+
+  <section id="game" hidden>
+    <div class="status">
+      <span id="timer" class="timer">0:00</span>
+      <span id="errors"></span>
+      <span id="g-code" class="muted"></span>
+    </div>
+    <p id="banner" class="banner" role="status" hidden></p>
+    <div id="board" role="grid" aria-label="Sudoku tábla"></div>
+    <div id="pad"></div>
+    <div class="tools">
+      <button id="b-note" class="btn" aria-pressed="false">Ceruza</button>
+      <button id="b-erase" class="btn">Radír</button>
+      <button id="b-tip" class="btn">Tipp</button>
+    </div>
+    <h3>Haladás</h3>
+    <ul id="progress" class="plist"></ul>
+    <button id="b-end" class="btn small" hidden>Kör lezárása mindenkinek</button>
+  </section>
+
+  <section id="results" hidden>
+    <h2 id="res-title"></h2>
+    <div class="scroll"><table id="t-round"></table></div>
+    <h3>Összesített tábla</h3>
+    <div class="scroll"><table id="t-total"></table></div>
+    <div id="res-host" class="hostbox"></div>
+    <p id="res-wait" class="muted">A szoba gazdája indítja a következő kört.</p>
+  </section>
+
+  <p id="conn" class="msg err" role="status" hidden></p>
+</main>
+
+<template id="tpl-host">
+  <fieldset class="diff">
+    <legend>Nehézség</legend>
+    <label><input type="radio" value="konnyu"> Könnyű</label>
+    <label><input type="radio" value="kozepes"> Közepes</label>
+    <label><input type="radio" value="nehez"> Nehéz</label>
+  </fieldset>
+  <button class="btn gold start">Kör indítása</button>
+</template>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
+<script src="sudoku.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
