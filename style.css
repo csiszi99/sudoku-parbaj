@@ -55,7 +55,7 @@ input[type=radio]{accent-color:var(--gold)}
 .cell.bad{background:var(--bg);color:var(--danger);text-decoration:line-through}
 .notes{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:100%;height:100%;font:400 clamp(8px,2.4vw,11px)/1 "IBM Plex Sans",sans-serif;color:var(--muted);place-items:center}
 .cell.sel .notes{color:var(--on-gold)}
-.notes b{font-weight:600;color:var(--ink)}
+.notes b{display:grid;place-items:center;width:1.35em;height:1.35em;font-weight:600;background:var(--gold);color:var(--on-gold)}
 #pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
 .num{padding:4px 0;font:700 22px/28px Barlow,"Arial Narrow",system-ui,sans-serif;min-height:48px}
 .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
@@ -64,5 +64,5 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
 th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
 th{background:var(--surface)}
 tr.me td{font-weight:600}
-#b-end{margin-top:24px}
+#b-end{width:100%;margin-top:8px}
 @media (prefers-reduced-motion:no-preference){.btn,.num{transition:transform 120ms ease-out}}

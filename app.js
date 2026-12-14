@@ -287,7 +287,7 @@ function renderBoard() {
     else if (!v && !hidden && notes[i].size) {
       const box = document.createElement('span'); box.className = 'notes';
       for (let d = 1; d <= 9; d++) {
-        const s = document.createElement(d === selVal ? 'b' : 'span');
+        const s = document.createElement(d === selVal && notes[i].has(d) ? 'b' : 'span');
         s.textContent = notes[i].has(d) ? d : ''; box.appendChild(s);
       }
       el.appendChild(box);
@@ -323,6 +323,7 @@ function table(node, head, rows) {
   const tr = el('tr'); head.forEach(h => tr.appendChild(el('th', h))); node.appendChild(tr);
   rows.forEach(r => { const t = el('tr', undefined, r.me ? 'me' : ''); r.cells.forEach(c => t.appendChild(el('td', String(c)))); node.appendChild(t); });
 }
+const startLabel = () => room.round ? 'Új kör indítása' : 'Kör indítása';
 function hostControls(box) {
   if (!isHost) { box.textContent = ''; return; }
   if (!box.firstChild) {
@@ -331,10 +332,12 @@ function hostControls(box) {
     box.querySelector('.start').onclick = e => {
       const btn = e.target, diff = box.querySelector('input:checked').value;
       btn.disabled = true; btn.textContent = 'Feladvány készül…';
-      setTimeout(() => { startRound(diff); btn.disabled = false; btn.textContent = 'Kör indítása'; }, 50);
+      setTimeout(() => { startRound(diff); btn.disabled = false; btn.textContent = startLabel(); }, 50);
     };
   }
   box.querySelectorAll('input').forEach(r => r.checked = r.value === room.diff);
+  const start = box.querySelector('.start');
+  if (!start.disabled) start.textContent = startLabel();
 }
 
 let lastScreen = '';
@@ -402,7 +405,7 @@ $('b-tip').onclick = () => {
   if (sel < 0 || view.you.board[sel]) { $('banner').textContent = 'Előbb jelölj ki egy üres mezőt.'; $('banner').hidden = false; return; }
   send({ t: 'tip', cell: sel });
 };
-$('b-end').onclick = () => { if (confirm('Lezárod a kört mindenkinek?')) endRound(); };
+$('b-end').onclick = () => { if (confirm('Befejezed a kört mindenkinek? Aki még nem végzett, 0 pontot kap.')) endRound(); };
 document.addEventListener('keydown', e => {
   if (!view || view.phase !== 'play' || e.ctrlKey || e.metaKey) return;
   const move = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];

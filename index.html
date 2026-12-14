@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Sudoku párbaj</title>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header>
@@ -55,6 +55,7 @@
       <span id="g-code" class="muted"></span>
     </div>
     <p id="banner" class="banner" role="status" hidden></p>
+    <button id="b-end" class="btn gold" hidden>Kör befejezése</button>
     <div id="board" role="grid" aria-label="Sudoku tábla"></div>
     <div id="pad"></div>
     <div class="tools">
@@ -64,7 +65,6 @@
     </div>
     <h3>Haladás</h3>
     <ul id="progress" class="plist"></ul>
-    <button id="b-end" class="btn small" hidden>Kör lezárása mindenkinek</button>
   </section>
 
   <section id="results" hidden>
@@ -91,7 +91,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
-<script src="sudoku.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="sudoku.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
